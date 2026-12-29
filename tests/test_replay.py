@@ -119,3 +119,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(cli(DETOUR, '--margin', 'nan'), (2, 'invalid'))
         self.assertEqual(cli(self.write(CROSSING), '--svg', self.path), (2, 'invalid'))
         self.assertEqual(self.path.read_text(encoding='utf-8'), HEADER + CROSSING)
+        output = self.path.with_suffix('.svg')
+        output.write_bytes(b'previous report')
+        self.assertEqual(cli(DETOUR, '--svg', output), (2, 'invalid'))
+        self.assertEqual(output.read_bytes(), b'previous report')

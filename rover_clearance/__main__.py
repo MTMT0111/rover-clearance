@@ -50,7 +50,9 @@ def main(argv=None):
         if args.svg:
             if args.svg.exists() and any(args.svg.samefile(p) for p in args.files):
                 raise ValueError('SVG output would overwrite input CSV')
-            args.svg.write_bytes(render(runs).encode('utf-8'))
+            figure = render(runs).encode('utf-8')
+            with args.svg.open('xb') as destination:
+                destination.write(figure)
     except (OSError, ValueError) as exc:
         if '--json' in argv:
             print(json.dumps({'status': 'invalid', 'error': str(exc)}))

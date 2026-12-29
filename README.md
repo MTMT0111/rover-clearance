@@ -46,7 +46,7 @@ time_s,rover,x_m,y_m,yaw_rad
 | `--max-gap` | 1 s | Reject longer intervals in either source stream |
 | `--trim` | off | Allow unequal start or end times, evaluating only their intersection |
 | `--margin` | 0 m | Required clearance. Contact or equality fails |
-| `--json`, `--svg FILE` | off | Machine-readable summary and optional comparison plot |
+| `--json`, `--svg FILE` | off | Machine-readable summary and optional plot at a new file path |
 
 Exit **0** means every sample clears the margin. **1** means at least one violation. **2** means invalid input or an I/O error. JSON reports the first minimum, both poses, violation count and first violation time. Times are seconds from the analyzed start, preserved separately as `start_ns`.
 
