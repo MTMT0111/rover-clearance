@@ -12,6 +12,12 @@ Each route starts with a fresh server. Both vehicles drive east from (0.60, 0.20
 
 The [world generator](scene.py) uses the [LCOS-R dimensions](https://github.com/MTMT0111/lcosr-lunar-construction-system/blob/main/src/lcosr_description/urdf/lcosr_diff_drive.urdf.xacro) for the 12 kg, 0.45 × 0.32 × 0.15 m chassis, 0.28 m wheel track and 0.06 m wheel radius. It uses two sliding support spheres for stability in reverse. These simplified models omit sensors, manipulators and lunar terrain. ODE integrates wheel motion and contact. The control loop commands wheel drives via velocity topics and never writes model poses.
 
+## Recorded data
+
+The [three-route job](https://github.com/MTMT0111/rover-clearance/actions/runs/52551224314) used [this source](https://github.com/MTMT0111/rover-clearance/tree/d217a02744930fd74ebea0e7a9fdf6f8fa14b75f/experiments/gazebo). The [archive](../../examples/gazebo) contains the unmodified synchronized CSVs, commands and trial summaries. The [earlier pilot](https://github.com/MTMT0111/rover-clearance/actions/runs/52550013322) covered two routes. Its data is separate from the three-route comparison.
+
+The [offline checks](../../tests/test_recorded.py) replay each controller decision against the logged commands, including the second of braking observations. Generate a new figure from the repository root with `python -m experiments.gazebo.figure examples/gazebo measured.svg`. Arrival uses the final pose of B. A green clearance value alone does not imply arrival.
+
 ## Run in a dedicated container
 
 Use the [Humble workflow](../../.github/workflows/paired.yml) or a fresh `ros:humble-ros-base-jammy` container with this repository as its working directory. Use a simulation-only environment. The script isolates discovery on localhost, assigns separate ROS domain IDs and names each pair of command topics with a new random namespace.

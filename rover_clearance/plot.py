@@ -16,7 +16,7 @@ def _step(span):
     return next(n * decade for n in (1, 2, 5, 10) if n * decade >= target)
 
 
-def render(runs: list[Run]) -> str:
+def render(runs: list[Run], *, arrivals: dict[str, bool] | None = None) -> str:
     height = 140 + 286 * len(runs)
     cfg = runs[0].settings
     out = [
@@ -88,7 +88,9 @@ def render(runs: list[Run]) -> str:
     line(430, 45, 443, 45, RED, 7)
     line(443, 45, 456, 45, GREEN, 7)
     label(499, 51, '○ Start    ● Finish    /    Solid outlines at minimum')
-    label(1158, 51, f'Step ≤ {cfg.step_ns / NS:g} s', 18, FAINT, anchor='end')
+    detail = (f'Margin {cfg.margin_m * 100:g} cm' if arrivals is not None
+              else f'Step ≤ {cfg.step_ns / NS:g} s')
+    label(1158, 51, detail, 18, FAINT, anchor='end')
     for x, head in [(40, 'MINIMUM GAP'), (294, 'TOP VIEW'), (649, 'SIGNED GAP  /  CM')]:
         label(x, 101, head, 15, FAINT, True)
     label(1158, 101, 'ELAPSED TIME  /  S', 15, FAINT, True, 'end')
@@ -104,6 +106,10 @@ def render(runs: list[Run]) -> str:
         state = ('Overlap' if worst.gap_m < -EPSILON else 'Contact' if worst.gap_m <= EPSILON
                  else 'Within margin' if run.failed else 'Gap')
         label(40, top+156, f'{state} at {worst.time_s:g} s', 19, INK)
+        if arrivals is not None:
+            arrived = arrivals[run.name]
+            label(40, top+183, 'Reached target' if arrived else 'Stopped short',
+                  18, GREEN if arrived else '#93530c', True)
         label(40, top+210, f'{len(run.frames)} samples  /  {run.frames[-1].time_s:g} s', 18)
         label(40, top+235, f'End gap {run.frames[-1].gap_m*100:+.2f} cm', 18)
         route(run, top, (l+r)/2, (b+t)/2, color)

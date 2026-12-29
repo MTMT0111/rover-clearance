@@ -1,12 +1,6 @@
 name: Paired Gazebo trials
 on:
   workflow_dispatch:
-  push:
-    branches: [experiment/paired-gazebo]
-    paths:
-      - 'experiments/gazebo/**'
-      - '.github/workflows/paired.yml'
-      - 'tests/test_gazebo.py'
 permissions:
   contents: read
 jobs:
@@ -34,6 +28,7 @@ jobs:
         run: |
           source /opt/ros/humble/setup.bash
           bash experiments/gazebo/run.sh "$PWD/trials"
+          python3 -m experiments.gazebo.figure trials trials/arrival.svg
       - name: Preserve worlds, package versions, samples, commands and diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

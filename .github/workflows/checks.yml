@@ -23,3 +23,7 @@ jobs:
           python -m rover_clearance examples/direct.csv examples/detour.csv --svg /tmp/check.svg || code=$?
           test "$code" -eq 1
           diff -u docs/comparison.svg /tmp/check.svg
+      - name: Rebuild the Gazebo arrival and clearance comparison
+        run: |
+          python -m experiments.gazebo.figure examples/gazebo /tmp/gazebo.svg
+          diff -u docs/gazebo.svg /tmp/gazebo.svg

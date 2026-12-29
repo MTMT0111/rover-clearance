@@ -2,11 +2,36 @@
 
 [![Clearance checks](https://github.com/MTMT0111/rover-clearance/actions/workflows/checks.yml/badge.svg)](https://github.com/MTMT0111/rover-clearance/actions/workflows/checks.yml) · [中文说明](README.zh-CN.md) · [Geometry](rover_clearance/geometry.py) · [Time alignment](rover_clearance/replay.py) · [Tests](tests/)
 
-**Two routes finish with the same 48 cm gap. One passes straight through the other rover.** This Python tool replays two timestamped pose streams and finds the smallest sampled clearance between their rectangular footprints.
+**Can a rover reach inspection while keeping a 10 cm gap?** In Gazebo, braking earlier kept the two chassis apart by at least 12.05 cm but left B 1.33 m short of its goal. Only the detour passed both checks.
+
+![Three Gazebo paths. Direct drops inside the 10 cm limit, guarded stops short, and detour reaches the target.](docs/gazebo.svg)
+
+| Measured route | Stop requested | Minimum gap | Gap > 10 cm | Reached target |
+| --- | ---: | ---: | --- | --- |
+| [Direct](examples/gazebo/direct.csv) | 7.54 s | 8.11 cm | No | No |
+| [Early braking](examples/gazebo/guarded.csv) | 7.32 s | 12.05 cm | Yes | No |
+| [Detour](examples/gazebo/detour.csv) | 25.16 s | 21.95 cm | Yes | Yes |
+
+Both differential-drive models first approach their work positions. A then holds while B heads to the proposed inspection point. The direct controller requested a stop at 9.99 cm. The gap continued shrinking for 0.20 s. Raising the trigger from 10 to 14 cm prevented a threshold violation in this trial. Neither approach recorded overlapping footprints.
+
+[Run and logs](https://github.com/MTMT0111/rover-clearance/actions/runs/52551224314) · [World and controller](experiments/gazebo/) · [Paired poses and commands](examples/gazebo/) · [Replay tests](tests/test_recorded.py)
+
+### Replay the simulation with Python 3.10+
+
+```bash
+python -m experiments.gazebo.figure examples/gazebo measured.svg
+python -m unittest discover -s tests -v
+```
+
+Use a new SVG filename. The standard library is sufficient for replay. Each route was driven once with simplified LCOS-R-sized vehicles on a flat plane. The 2,154 pose pairs use matching world-frame timestamps, 20 ms apart. Interpolating at 10 or 5 ms retained all three minima. Sampling cannot certify continuous clearance or predict braking distances on a physical rover.
+
+## Synthetic reference without braking
+
+Two idealized routes finish with the same 48 cm gap. One passes straight through the other rover. The same replay tool finds the smallest sampled clearance between their rectangular footprints.
 
 ![Synthetic LCOS-R paths and signed clearance over time. The direct route overlaps by 29.84 cm. The detour keeps at least 21.50 cm at the sampled poses.](docs/comparison.svg)
 
-## Reproduce the comparison
+### Reproduce the synthetic comparison
 
 Python 3.10+ with the standard library. Run from the repository root.
 
