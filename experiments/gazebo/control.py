@@ -8,9 +8,11 @@ OPERATOR = Pose(1.2, .2, 0.)
 ANCHOR = Pose(1., -.5, 0.)
 INSPECTION = Pose(1.2, 1., 0.)
 MARGIN = .10
+GUARD = MARGIN + .04
 ZERO = (0., 0.)
 ROUTES = {
     'direct': [('inspect', INSPECTION, False)],
+    'guarded': [('inspect', INSPECTION, False)],
     'detour': [('reverse', Pose(.6, -.5, 0.), True),
                ('pass', Pose(.6, 1., pi/2), False),
                ('inspect', INSPECTION, False)],
@@ -40,6 +42,7 @@ class Controller:
 
     def __init__(self, route):
         self.legs = [('approach', ANCHOR, False)] + ROUTES[route]
+        self.brake_trigger = GUARD if route == 'guarded' else MARGIN
         self.index = 0
         self.phase = 'approach'
         self.stop_ns = None
@@ -52,8 +55,9 @@ class Controller:
     def step(self, stamp, a, b):
         if self.stop_ns is not None:
             return ZERO, ZERO
-        if signed_gap(a, b) <= MARGIN:
-            self.change('margin_stop', stamp, a, b)
+        if signed_gap(a, b) <= self.brake_trigger:
+            stop = 'guard_stop' if self.brake_trigger > MARGIN else 'margin_stop'
+            self.change(stop, stamp, a, b)
             self.stop_ns = stamp
             return ZERO, ZERO
         _, target, reverse = self.legs[self.index]

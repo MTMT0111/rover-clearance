@@ -19,7 +19,7 @@ from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from rosidl_runtime_py.convert import message_to_ordereddict
 
-from experiments.gazebo.control import Controller, MARGIN, ROUTES, ZERO
+from experiments.gazebo.control import Controller, INSPECTION, MARGIN, ROUTES, ZERO
 from experiments.gazebo.scene import SPAWNS, world
 from rover_clearance.geometry import Pose, signed_gap
 from rover_clearance.replay import FIELDS, NS, Settings, replay
@@ -134,8 +134,15 @@ def collect(node, process, folder, namespace, route):
                 send(robot, ZERO)
 
     run = replay(path, Settings(margin_m=MARGIN))
+    end = run.frames[-1].b
+    request = controller.events[-1]
     result = dict(route=route, events=controller.events, stop=controller.phase,
-                  final_a=vars(run.frames[-1].a), final_b=vars(run.frames[-1].b),
+                  brake_trigger_m=controller.brake_trigger,
+                  stop_request_s=(controller.stop_ns - first_pair) / NS,
+                  gap_at_stop_request_m=signed_gap(Pose(**request['a']), Pose(**request['b'])),
+                  arrived=controller.phase == 'arrived',
+                  distance_to_goal_m=hypot(end.x - INSPECTION.x, end.y - INSPECTION.y),
+                  final_a=vars(run.frames[-1].a), final_b=vars(end),
                   summary=run.summary())
     print(json.dumps(result, allow_nan=False))
     (folder / 'trial.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
@@ -143,7 +150,7 @@ def collect(node, process, folder, namespace, route):
 
 def main(output, route):
     if (os.environ.get('ROS_LOCALHOST_ONLY') != '1'
-            or os.environ.get('ROS_DOMAIN_ID') not in ('81', '82')
+            or os.environ.get('ROS_DOMAIN_ID') not in ('81', '82', '83')
             or route not in ROUTES):
         raise SystemExit('Use experiments/gazebo/run.sh in a dedicated simulation environment')
     folder = output / route

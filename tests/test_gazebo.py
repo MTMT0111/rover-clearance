@@ -4,7 +4,7 @@ from math import cos, hypot, pi, sin
 import unittest
 from xml.etree import ElementTree as ET
 
-from experiments.gazebo.control import Controller, INSPECTION, MARGIN, ZERO, steer
+from experiments.gazebo.control import Controller, GUARD, INSPECTION, MARGIN, ZERO, steer
 from experiments.gazebo.scene import SPAWNS, world
 from rover_clearance.geometry import Pose, signed_gap
 
@@ -41,12 +41,25 @@ class TestGazebo(unittest.TestCase):
         self.assertEqual(ctl.stop_ns, 100)
         self.assertEqual(ctl.phase, 'margin_stop')
 
+    def test_guard_is_a_trigger_not_a_different_acceptance_threshold(self):
+        self.assertEqual(MARGIN, .10)
+        self.assertAlmostEqual(GUARD, .14)
+        ctl = Controller('guarded')
+        direct = Controller('direct')
+        self.assertEqual(ctl.legs, direct.legs)
+        a, b = Pose(0, 0, 0), Pose(0, .44, 0)  # 12 cm between body edges
+        self.assertEqual(ctl.step(10, a, b), (ZERO, ZERO))
+        self.assertEqual(ctl.phase, 'guard_stop')
+        self.assertEqual(ctl.step(20, *SPAWNS.values()), (ZERO, ZERO))
+        self.assertNotEqual(direct.step(10, a, b), (ZERO, ZERO))
+        self.assertIsNone(direct.stop_ns)
+
     def test_ideal_drive_routes(self):
         def advance(p, command):
             v, w = command
             return Pose(p.x + .02*v*cos(p.yaw), p.y + .02*v*sin(p.yaw), p.yaw + .02*w)
 
-        for route in ('direct', 'detour'):
+        for route in ('direct', 'guarded', 'detour'):
             ctl = Controller(route)
             a, b = SPAWNS.values()
             minimum = signed_gap(a, b)
@@ -61,6 +74,11 @@ class TestGazebo(unittest.TestCase):
             if route == 'direct':
                 self.assertEqual(ctl.phase, 'margin_stop')
                 self.assertLessEqual(minimum, MARGIN)
+            elif route == 'guarded':
+                self.assertEqual(ctl.phase, 'guard_stop')
+                self.assertGreater(minimum, MARGIN)
+                self.assertLessEqual(minimum, GUARD)
+                self.assertGreater(hypot(b.x-INSPECTION.x, b.y-INSPECTION.y), 1.)
             else:
                 self.assertEqual(ctl.phase, 'arrived')
                 self.assertGreater(minimum, .18)
